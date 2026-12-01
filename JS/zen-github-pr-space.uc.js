@@ -1206,16 +1206,43 @@ query ReviewRequestedPullRequests($after: String) {
       }
     }
 
-    _findDuplicatePRTab(workspaceId, prKey, excludeTab) {
-      for (const other of gBrowser.tabs) {
-        if (
-          other === excludeTab ||
-          other.closing ||
-          other.hasAttribute("zen-empty-tab")
-        ) {
-          continue;
+    _getWorkspaceTabs(workspaceId) {
+      const seen = new Set();
+      const addIfValid = (tab) => {
+        if (!tab || tab.closing || tab.hasAttribute("zen-empty-tab")) {
+          return;
         }
-        if (other.getAttribute("zen-workspace-id") !== workspaceId) {
+        seen.add(tab);
+      };
+
+      try {
+        const wsEl = gZenWorkspaces.workspaceElement?.(workspaceId);
+        if (wsEl) {
+          for (const tab of wsEl.querySelectorAll("tab.tabbrowser-tab")) {
+            addIfValid(tab);
+          }
+        }
+      } catch {}
+
+      for (const folder of this._getManagedFolders(workspaceId).values()) {
+        for (const tab of folder.tabs || []) {
+          addIfValid(tab);
+        }
+      }
+
+      const allTabs = gZenWorkspaces.allStoredTabs || gBrowser.tabs || [];
+      for (const tab of allTabs) {
+        if (tab?.getAttribute?.("zen-workspace-id") === workspaceId) {
+          addIfValid(tab);
+        }
+      }
+
+      return Array.from(seen);
+    }
+
+    _findDuplicatePRTab(workspaceId, prKey, excludeTab) {
+      for (const other of this._getWorkspaceTabs(workspaceId)) {
+        if (other === excludeTab) {
           continue;
         }
         const parsed = parseGitHubPRUrl(this._getTabUrl(other));
@@ -1436,18 +1463,12 @@ query ReviewRequestedPullRequests($after: String) {
       const workspaceId = workspace.uuid;
       const folderMap = this._getManagedFolders(workspaceId);
 
-      // Snapshot existing tabs in this workspace
+      // Snapshot existing tabs in this workspace (works even when another space is active)
       const tabById = new Map();
       const existingTabs = [];
       let syntheticId = 0;
 
-      for (const tab of gBrowser.tabs) {
-        if (tab.hasAttribute("zen-empty-tab") || tab.closing) {
-          continue;
-        }
-        if (tab.getAttribute("zen-workspace-id") !== workspaceId) {
-          continue;
-        }
+      for (const tab of this._getWorkspaceTabs(workspaceId)) {
         const url = this._getTabUrl(tab);
         const tabId = `tab-${++syntheticId}`;
         tabById.set(tabId, tab);
@@ -1566,6 +1587,8 @@ query ReviewRequestedPullRequests($after: String) {
           tab.setAttribute("zen-pr-space-managed", "true");
           this._persistTabUrl(tab, entry.pr.url);
           gBrowser.pinTab(tab);
+          // Re-apply workspace ID in case pinTab assigned the currently active workspace
+          tab.setAttribute("zen-workspace-id", workspaceId);
           gBrowser.setIcon(tab, GITHUB_ICON_URL);
           this._renderBadgesForTab(tab, entry.pr);
 
@@ -1585,6 +1608,9 @@ query ReviewRequestedPullRequests($after: String) {
           }
           for (const [folder, tabs] of pendingAdds.entries()) {
             try {
+              for (const t of tabs) {
+                t.setAttribute("zen-workspace-id", workspaceId);
+              }
               folder.addTabs(tabs);
             } catch (e) {
               console.error("[zen-github-pr-space] folder.addTabs failed:", e);
@@ -1639,13 +1665,7 @@ query ReviewRequestedPullRequests($after: String) {
       if (!workspace) {
         return;
       }
-      for (const tab of gBrowser.tabs) {
-        if (tab.hasAttribute("zen-empty-tab")) {
-          continue;
-        }
-        if (tab.getAttribute("zen-workspace-id") !== workspace.uuid) {
-          continue;
-        }
+      for (const tab of this._getWorkspaceTabs(workspace.uuid)) {
         const parsed = parseGitHubPRUrl(this._getTabUrl(tab));
         if (!parsed) {
           this._clearBadgesFromTab(tab);
