@@ -1,0 +1,23 @@
+{
+  "id": "zen-github-pr-space",
+  "name": "Zen GitHub PR Space",
+  "description": "Organize GitHub Pull Requests into status folders with repository and reason badges inside a Zen Browser space.",
+  "homepage": "https://github.com/danielarndt/zen-github-pr-space",
+  "supportsUnload": true,
+  "style": {
+    "chrome": "chrome.css"
+  },
+  "scripts": {
+    "JS/zen-github-pr-space.uc.js": {
+      "include": ["chrome://browser/content/browser.xhtml"]
+    }
+  },
+  "preferences": "preferences.json",
+  "readme": "README.md",
+  "author": "Daniel Arndt",
+  "version": "0.1.0",
+  "tags": ["github", "pull-requests", "spaces", "folders", "productivity", "zen"],
+  "fork": ["zen"],
+  "createdAt": "2026-12-01",
+  "updatedAt": "2026-12-01"
+}

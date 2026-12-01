@@ -1,0 +1,57 @@
+[
+  {
+    "property": "zen.prSpace.enabled",
+    "label": "Enable GitHub PR Space",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.prSpace.spaceName",
+    "label": "Target Zen Space Name",
+    "type": "string",
+    "defaultValue": "Code"
+  },
+  {
+    "property": "zen.prSpace.refreshIntervalMins",
+    "label": "Refresh Interval",
+    "type": "dropdown",
+    "defaultValue": "5",
+    "options": [
+      { "label": "Every 1 minute", "value": "1" },
+      { "label": "Every 2 minutes", "value": "2" },
+      { "label": "Every 5 minutes", "value": "5" },
+      { "label": "Every 10 minutes", "value": "10" },
+      { "label": "Every 15 minutes", "value": "15" }
+    ]
+  },
+  {
+    "property": "zen.prSpace.includeAssignedPRs",
+    "label": "Include Assigned PRs",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.prSpace.includeTeamReviews",
+    "label": "Include Team Review Requests",
+    "type": "checkbox",
+    "defaultValue": false
+  },
+  {
+    "property": "zen.prSpace.hideEmptyFolders",
+    "label": "Hide Empty Status Folders",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.prSpace.showRepoOwner",
+    "label": "Show Owner in Repository Badge (owner/repo)",
+    "type": "checkbox",
+    "defaultValue": true
+  },
+  {
+    "property": "zen.prSpace.ghPath",
+    "label": "Custom gh CLI Path (optional)",
+    "type": "string",
+    "defaultValue": ""
+  }
+]

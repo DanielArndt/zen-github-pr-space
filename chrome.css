@@ -1,0 +1,345 @@
+/* Zen GitHub PR Space — Sine Mod Stylesheet
+ * Note: Sine injects chrome.css directly; do NOT wrap in @-moz-document.
+ */
+
+/* =========================================================================
+ * PR Tab Layout (Auto-height for repo + reason badges)
+ * ========================================================================= */
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]) {
+  --tab-min-height: 46px;
+  height: auto !important;
+  min-height: 46px !important;
+  max-height: none !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  > .tab-stack {
+  height: auto !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tab-content {
+  height: auto !important;
+  max-height: none !important;
+  padding-block: 5px !important;
+  overflow: visible !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tab-background {
+  height: auto !important;
+  min-height: 100% !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tab-label-container {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center;
+  min-width: 0;
+  overflow: visible !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tab-label-container
+  > .tab-label {
+  margin-block: 0 !important;
+  line-height: 1.25 !important;
+}
+
+/* =========================================================================
+ * Repository & Reason Badges
+ * ========================================================================= */
+
+.zprs-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+  max-width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+:root[zen-sidebar-expanded="false"] .zprs-badges,
+.tabbrowser-tab[zen-essential="true"] .zprs-badges {
+  display: none !important;
+}
+
+.zprs-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  height: 14px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zprs-repo-badge {
+  color: light-dark(#1d4ed8, #8ab4ff);
+  background-color: light-dark(rgba(37, 99, 235, 0.12), rgba(120, 169, 255, 0.16));
+  border: 1px solid light-dark(rgba(37, 99, 235, 0.28), rgba(120, 169, 255, 0.34));
+  font-weight: 700;
+}
+
+.zprs-reason-changes-requested {
+  color: light-dark(#b91c1c, #ff8e8e);
+  background-color: light-dark(rgba(220, 38, 38, 0.12), rgba(235, 70, 70, 0.22));
+  border: 1px solid light-dark(rgba(220, 38, 38, 0.32), rgba(235, 70, 70, 0.45));
+}
+
+.zprs-reason-ci-failed {
+  color: light-dark(#b91c1c, #ff7b7b);
+  background-color: light-dark(rgba(220, 38, 38, 0.12), rgba(220, 50, 50, 0.22));
+  border: 1px solid light-dark(rgba(220, 38, 38, 0.32), rgba(220, 50, 50, 0.45));
+}
+
+.zprs-reason-conflict,
+.zprs-reason-unsigned-commits {
+  color: light-dark(#c2410c, #ffb169);
+  background-color: light-dark(rgba(234, 88, 12, 0.12), rgba(235, 130, 40, 0.22));
+  border: 1px solid light-dark(rgba(234, 88, 12, 0.32), rgba(235, 130, 40, 0.45));
+}
+
+.zprs-reason-unresolved,
+.zprs-reason-workflow-approval {
+  color: light-dark(#a16207, #ffd466);
+  background-color: light-dark(rgba(202, 138, 4, 0.13), rgba(225, 175, 25, 0.22));
+  border: 1px solid light-dark(rgba(202, 138, 4, 0.34), rgba(225, 175, 25, 0.45));
+}
+
+.zprs-reason-approved {
+  color: light-dark(#15803d, #72e8a1);
+  background-color: light-dark(rgba(22, 163, 74, 0.12), rgba(46, 185, 90, 0.22));
+  border: 1px solid light-dark(rgba(22, 163, 74, 0.32), rgba(46, 185, 90, 0.45));
+}
+
+.zprs-reason-review-requested,
+.zprs-reason-pending-checks {
+  color: light-dark(#1d4ed8, #91c6ff);
+  background-color: light-dark(rgba(37, 99, 235, 0.12), rgba(65, 145, 235, 0.22));
+  border: 1px solid light-dark(rgba(37, 99, 235, 0.3), rgba(65, 145, 235, 0.45));
+}
+
+.zprs-reason-rereview {
+  color: light-dark(#6d28d9, #c9a7ff);
+  background-color: light-dark(rgba(124, 58, 237, 0.12), rgba(150, 95, 230, 0.22));
+  border: 1px solid light-dark(rgba(124, 58, 237, 0.32), rgba(150, 95, 230, 0.45));
+}
+
+.zprs-reason-draft {
+  color: light-dark(#4b5563, #cccccc);
+  background-color: light-dark(rgba(107, 114, 128, 0.12), rgba(140, 140, 140, 0.2));
+  border: 1px solid light-dark(rgba(107, 114, 128, 0.28), rgba(140, 140, 140, 0.35));
+}
+
+.zprs-reason-assigned {
+  color: light-dark(#0e7490, #4de0f0);
+  background-color: light-dark(rgba(8, 145, 178, 0.12), rgba(0, 160, 180, 0.22));
+  border: 1px solid light-dark(rgba(8, 145, 178, 0.32), rgba(0, 160, 180, 0.45));
+}
+
+.zprs-reason-default {
+  color: light-dark(#374151, #e0e0e0);
+  background-color: light-dark(rgba(107, 114, 128, 0.12), rgba(120, 120, 120, 0.2));
+  border: 1px solid light-dark(rgba(107, 114, 128, 0.24), rgba(140, 140, 140, 0.3));
+}
+
+/* Subtle status dot on collapsed vertical sidebar */
+:root[zen-sidebar-expanded="false"]
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tab-icon-stack::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--zprs-status-color, #78a9ff);
+  border: 1px solid var(--toolbar-bgcolor, #1e1e24);
+  pointer-events: none;
+}
+
+/* =========================================================================
+ * Managed Status Folder Count Badge
+ * ========================================================================= */
+
+.zprs-folder-count {
+  margin-inline-start: auto;
+  margin-inline-end: 4px;
+  padding: 0 6px;
+  height: 16px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: light-dark(#1f2937, #f3f4f6);
+  background-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.14));
+  pointer-events: none;
+}
+
+:root[zen-sidebar-expanded="false"] .zprs-folder-count {
+  display: none !important;
+}
+
+/* =========================================================================
+ * Status & Settings Modal (XHTML)
+ * ========================================================================= */
+
+.zprs-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483640;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+
+.zprs-modal {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: light-dark(#ffffff, #1e1f24);
+  color: light-dark(#111827, #f3f4f6);
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zprs-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.zprs-modal-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.zprs-modal-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.zprs-modal-close:hover {
+  opacity: 1;
+  background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+}
+
+.zprs-status-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zprs-status-error {
+  color: light-dark(#b91c1c, #ff8e8e);
+  font-weight: 600;
+}
+
+.zprs-counts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.zprs-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+}
+
+.zprs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.zprs-field label {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.zprs-field input {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.16));
+  background: light-dark(#f9fafb, #141519);
+  color: inherit;
+  font-size: 12px;
+}
+
+.zprs-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.zprs-btn {
+  padding: 7px 12px;
+  border-radius: 7px;
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.16));
+  background: light-dark(#f3f4f6, #2a2c33);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zprs-btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.zprs-btn-primary:hover {
+  background: #1d4ed8;
+}
