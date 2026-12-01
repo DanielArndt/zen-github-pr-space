@@ -397,6 +397,82 @@ test("computeSyncPlan reconciles folders, moves changed PRs, adopts ad-hoc PR ta
   );
 });
 
+test("computeSyncPlan deduplicates multiple tabs for the same PR (including /files, /commits)", () => {
+  const pr = classifyPR(
+    makePRNode({
+      id: "PR_42",
+      number: 42,
+      url: "https://github.com/acme/app/pull/42",
+      reviewDecision: "APPROVED",
+    }),
+    "dan"
+  );
+  const grouped = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, []]));
+  grouped[CATEGORIES.READY_TO_MERGE].push(pr);
+
+  const existingTabs = [
+    // Two unloaded managed duplicates + one selected /files tab for PR 42
+    {
+      tabId: "dup1",
+      url: "https://github.com/acme/app/pull/42",
+      managed: true,
+      category: CATEGORIES.READY_TO_MERGE,
+      selected: false,
+      lazy: true,
+    },
+    {
+      tabId: "dup2",
+      url: "https://github.com/acme/app/pull/42/commits",
+      managed: true,
+      category: CATEGORIES.READY_TO_MERGE,
+      selected: false,
+      lazy: true,
+    },
+    {
+      tabId: "winner",
+      url: "https://github.com/acme/app/pull/42/files",
+      managed: false,
+      category: null,
+      selected: true,
+      lazy: false,
+    },
+    // Two untracked ad-hoc tabs for the same PR #999
+    {
+      tabId: "adhoc1",
+      url: "https://github.com/other/repo/pull/999",
+      managed: false,
+      category: null,
+      selected: false,
+      lazy: true,
+    },
+    {
+      tabId: "adhoc2",
+      url: "https://github.com/other/repo/pull/999/files",
+      managed: false,
+      category: null,
+      selected: false,
+      lazy: false,
+    },
+  ];
+
+  const plan = computeSyncPlan({
+    groupedPRs: grouped,
+    existingTabs,
+    existingFolderCategories: [CATEGORIES.READY_TO_MERGE],
+    hideEmptyFolders: true,
+  });
+
+  assert.equal(plan.tabsToCreate.length, 0);
+  assert.deepEqual(
+    plan.tabsToMove.map((m) => [m.tabId, m.toCategory]),
+    [["winner", CATEGORIES.READY_TO_MERGE]]
+  );
+  assert.deepEqual(
+    plan.tabsToRemove.map((r) => r.tabId).sort(),
+    ["adhoc1", "dup1", "dup2"]
+  );
+});
+
 test("reasonToSlug and formatRepoBadge format badges cleanly", () => {
   assert.equal(reasonToSlug("Changes Requested"), "changes-requested");
   assert.equal(reasonToSlug("CI Failed"), "ci-failed");
