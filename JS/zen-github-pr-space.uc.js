@@ -1477,6 +1477,28 @@ query ReviewRequestedPullRequests($after: String) {
       tab.querySelector(".zprs-badges")?.remove();
     }
 
+    _renderRepoLine(repoName, number, showRepoOwner) {
+      const line = document.createElementNS(XHTML_NS, "div");
+      line.className = "zprs-repo-line";
+
+      const repoPart = showRepoOwner
+        ? repoName || ""
+        : (repoName || "").split("/").pop() || "";
+
+      const repoSpan = document.createElementNS(XHTML_NS, "span");
+      repoSpan.className = "zprs-repo-name";
+      repoSpan.textContent = repoPart;
+      line.appendChild(repoSpan);
+
+      if (number) {
+        const numSpan = document.createElementNS(XHTML_NS, "span");
+        numSpan.className = "zprs-pr-number";
+        numSpan.textContent = `#${number}`;
+        line.appendChild(numSpan);
+      }
+      return line;
+    }
+
     _renderAdHocPRBadge(tab, parsed) {
       const prefs = getPrefs();
       const labelContainer = tab.querySelector(".tab-label-container");
@@ -1493,15 +1515,13 @@ query ReviewRequestedPullRequests($after: String) {
         labelContainer.appendChild(box);
       }
       box.replaceChildren();
-
-      const repoPill = document.createElementNS(XHTML_NS, "span");
-      repoPill.className = "zprs-badge zprs-repo-badge";
-      repoPill.textContent = formatRepoBadge(
-        parsed.nameWithOwner,
-        parsed.number,
-        prefs.showRepoOwner
+      box.appendChild(
+        this._renderRepoLine(
+          parsed.nameWithOwner,
+          parsed.number,
+          prefs.showRepoOwner
+        )
       );
-      box.appendChild(repoPill);
     }
 
     _renderBadgesForTab(tab, pr) {
@@ -1522,20 +1542,20 @@ query ReviewRequestedPullRequests($after: String) {
       }
       box.replaceChildren();
 
-      const repoPill = document.createElementNS(XHTML_NS, "span");
-      repoPill.className = "zprs-badge zprs-repo-badge";
-      repoPill.textContent = formatRepoBadge(
-        pr.repoName,
-        pr.number,
-        prefs.showRepoOwner
+      box.appendChild(
+        this._renderRepoLine(pr.repoName, pr.number, prefs.showRepoOwner)
       );
-      box.appendChild(repoPill);
 
-      for (const reason of pr.reasons || []) {
-        const pill = document.createElementNS(XHTML_NS, "span");
-        pill.className = `zprs-badge zprs-reason-${reasonToSlug(reason)}`;
-        pill.textContent = reason;
-        box.appendChild(pill);
+      if (pr.reasons && pr.reasons.length > 0) {
+        const reasonsRow = document.createElementNS(XHTML_NS, "div");
+        reasonsRow.className = "zprs-reasons";
+        for (const reason of pr.reasons) {
+          const pill = document.createElementNS(XHTML_NS, "span");
+          pill.className = `zprs-badge zprs-reason-${reasonToSlug(reason)}`;
+          pill.textContent = reason;
+          reasonsRow.appendChild(pill);
+        }
+        box.appendChild(reasonsRow);
       }
     }
 

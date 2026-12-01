@@ -3,17 +3,30 @@
  */
 
 /* =========================================================================
- * PR Tab Layout (Expand tab vertically to fit title + repo/reason badges)
+ * PR Tab Layout (Airy 3-line card layout: title, repo subtitle, reason pills)
  * ========================================================================= */
 
 :root[zen-sidebar-expanded="true"]
   #tabbrowser-tabs
+  zen-folder[id^="zen-pr-space-"] {
+  margin-top: 8px !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  zen-folder[id^="zen-pr-space-"]:first-of-type {
+  margin-top: 2px !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
   .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]) {
-  --tab-min-height: 52px;
+  --tab-min-height: 60px;
   height: auto !important;
-  min-height: 52px !important;
+  min-height: 60px !important;
   max-height: none !important;
   block-size: auto !important;
+  margin-block: 3px !important;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -21,7 +34,7 @@
   .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
   > .tab-stack {
   height: auto !important;
-  min-height: 52px !important;
+  min-height: 60px !important;
   max-height: none !important;
   block-size: auto !important;
   overflow: visible !important;
@@ -36,6 +49,15 @@
   min-height: 100% !important;
   max-height: none !important;
   align-self: stretch !important;
+  border-radius: 8px !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]):not([selected="true"]):not(:hover)
+  > .tab-stack
+  > .tab-background {
+  background-color: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.035));
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -44,9 +66,9 @@
   > .tab-stack
   > .tab-content {
   height: auto !important;
-  min-height: 52px !important;
+  min-height: 60px !important;
   max-height: none !important;
-  padding-block: 6px !important;
+  padding-block: 8px 9px !important;
   align-items: flex-start !important;
   overflow: visible !important;
 }
@@ -59,6 +81,7 @@
   > .tab-icon-stack {
   margin-top: 2px !important;
   flex-shrink: 0 !important;
+  opacity: 0.78;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -87,8 +110,9 @@
   flex: 0 0 auto !important;
   display: block !important;
   margin-block: 0 !important;
-  line-height: 1.3 !important;
-  min-height: 1.3em !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  min-height: 1.35em !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
@@ -96,15 +120,14 @@
 }
 
 /* =========================================================================
- * Repository & Reason Badges
+ * Repository Subtitle & Reason Pills
  * ========================================================================= */
 
 .zprs-badges {
   flex: 0 0 auto !important;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
+  flex-direction: column;
+  gap: 5px;
   margin-top: 1px;
   width: 100%;
   max-width: 100%;
@@ -117,13 +140,49 @@
   display: none !important;
 }
 
+.zprs-repo-line {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.2;
+}
+
+.zprs-repo-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: light-dark(#2563eb, #8ab4ff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.zprs-pr-number {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--tab-text-color, currentColor);
+  opacity: 0.6;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.zprs-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
 .zprs-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0 5px;
-  height: 14px;
-  border-radius: 4px;
-  font-size: 9.5px;
+  padding: 0 7px;
+  height: 17px;
+  border-radius: 999px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -131,13 +190,6 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.zprs-repo-badge {
-  color: light-dark(#1d4ed8, #8ab4ff);
-  background-color: light-dark(rgba(37, 99, 235, 0.12), rgba(120, 169, 255, 0.16));
-  border: 1px solid light-dark(rgba(37, 99, 235, 0.28), rgba(120, 169, 255, 0.34));
-  font-weight: 700;
 }
 
 .zprs-reason-changes-requested {
