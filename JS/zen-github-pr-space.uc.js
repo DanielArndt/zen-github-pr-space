@@ -1016,7 +1016,9 @@ query ReviewRequestedPullRequests($after: String) {
         );
       } catch {}
       document.getElementById("zprs-context-menu")?.remove();
-      for (const el of document.querySelectorAll(".zprs-badges")) {
+      for (const el of document.querySelectorAll(
+        ".zprs-badges, .zprs-repo-line, .zprs-reasons"
+      )) {
         el.remove();
       }
       for (const el of document.querySelectorAll(".zprs-folder-count")) {
@@ -1475,6 +1477,8 @@ query ReviewRequestedPullRequests($after: String) {
       tab.removeAttribute("zen-pr-space-tab");
       tab.style.removeProperty("--zprs-status-color");
       tab.querySelector(".zprs-badges")?.remove();
+      tab.querySelector(".zprs-repo-line")?.remove();
+      tab.querySelector(".zprs-reasons")?.remove();
     }
 
     _renderRepoLine(repoName, number, showRepoOwner) {
@@ -1499,6 +1503,17 @@ query ReviewRequestedPullRequests($after: String) {
       return line;
     }
 
+    _placeRepoLine(labelContainer, repoLine) {
+      labelContainer.querySelector(".zprs-badges")?.remove();
+      labelContainer.querySelector(".zprs-repo-line")?.remove();
+      const titleEl = labelContainer.querySelector(".tab-label");
+      if (titleEl) {
+        labelContainer.insertBefore(repoLine, titleEl);
+      } else {
+        labelContainer.prepend(repoLine);
+      }
+    }
+
     _renderAdHocPRBadge(tab, parsed) {
       const prefs = getPrefs();
       const labelContainer = tab.querySelector(".tab-label-container");
@@ -1508,20 +1523,15 @@ query ReviewRequestedPullRequests($after: String) {
       tab.setAttribute("zen-pr-space-tab", "true");
       tab.style.setProperty("--zprs-status-color", "#78a9ff");
 
-      let box = labelContainer.querySelector(".zprs-badges");
-      if (!box) {
-        box = document.createElementNS(XHTML_NS, "div");
-        box.className = "zprs-badges";
-        labelContainer.appendChild(box);
-      }
-      box.replaceChildren();
-      box.appendChild(
+      this._placeRepoLine(
+        labelContainer,
         this._renderRepoLine(
           parsed.nameWithOwner,
           parsed.number,
           prefs.showRepoOwner
         )
       );
+      labelContainer.querySelector(".zprs-reasons")?.remove();
     }
 
     _renderBadgesForTab(tab, pr) {
@@ -1534,18 +1544,12 @@ query ReviewRequestedPullRequests($after: String) {
       tab.setAttribute("zen-pr-space-tab", "true");
       tab.style.setProperty("--zprs-status-color", meta.color);
 
-      let box = labelContainer.querySelector(".zprs-badges");
-      if (!box) {
-        box = document.createElementNS(XHTML_NS, "div");
-        box.className = "zprs-badges";
-        labelContainer.appendChild(box);
-      }
-      box.replaceChildren();
-
-      box.appendChild(
+      this._placeRepoLine(
+        labelContainer,
         this._renderRepoLine(pr.repoName, pr.number, prefs.showRepoOwner)
       );
 
+      labelContainer.querySelector(".zprs-reasons")?.remove();
       if (pr.reasons && pr.reasons.length > 0) {
         const reasonsRow = document.createElementNS(XHTML_NS, "div");
         reasonsRow.className = "zprs-reasons";
@@ -1555,7 +1559,7 @@ query ReviewRequestedPullRequests($after: String) {
           pill.textContent = reason;
           reasonsRow.appendChild(pill);
         }
-        box.appendChild(reasonsRow);
+        labelContainer.appendChild(reasonsRow);
       }
     }
 

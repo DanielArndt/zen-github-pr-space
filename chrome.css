@@ -21,9 +21,9 @@
 :root[zen-sidebar-expanded="true"]
   #tabbrowser-tabs
   .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]) {
-  --tab-min-height: 60px;
+  --tab-min-height: 68px;
   height: auto !important;
-  min-height: 60px !important;
+  min-height: 68px !important;
   max-height: none !important;
   block-size: auto !important;
   margin-block: 3px !important;
@@ -34,7 +34,7 @@
   .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
   > .tab-stack {
   height: auto !important;
-  min-height: 60px !important;
+  min-height: 68px !important;
   max-height: none !important;
   block-size: auto !important;
   overflow: visible !important;
@@ -65,12 +65,16 @@
   .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
   > .tab-stack
   > .tab-content {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
   height: auto !important;
-  min-height: 60px !important;
+  min-height: 68px !important;
   max-height: none !important;
-  padding-block: 8px 9px !important;
+  padding-block: 10px 11px !important;
+  padding-inline: 10px 10px !important;
   align-items: flex-start !important;
-  overflow: visible !important;
+  overflow: hidden !important;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -79,7 +83,7 @@
   > .tab-stack
   > .tab-content
   > .tab-icon-stack {
-  margin-top: 2px !important;
+  margin-top: 1px !important;
   flex-shrink: 0 !important;
   opacity: 0.78;
 }
@@ -95,11 +99,14 @@
   flex-direction: column !important;
   justify-content: flex-start !important;
   align-items: stretch !important;
-  gap: 3px !important;
-  flex: 1 1 auto !important;
+  gap: 4px !important;
+  flex: 1 1 0% !important;
   min-width: 0 !important;
-  overflow: visible !important;
-  contain: none !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+  contain: inline-size !important;
+  mask-image: none !important;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -109,6 +116,8 @@
   > .tab-label {
   flex: 0 0 auto !important;
   display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
   margin-block: 0 !important;
   font-weight: 500 !important;
   line-height: 1.35 !important;
@@ -120,33 +129,27 @@
 }
 
 /* =========================================================================
- * Repository Subtitle & Reason Pills
+ * Repository Header & Reason Pills
  * ========================================================================= */
 
-.zprs-badges {
-  flex: 0 0 auto !important;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 1px;
-  width: 100%;
-  max-width: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-
-:root[zen-sidebar-expanded="false"] .zprs-badges,
-.tabbrowser-tab[zen-essential="true"] .zprs-badges {
+:root[zen-sidebar-expanded="false"] .zprs-repo-line,
+:root[zen-sidebar-expanded="false"] .zprs-reasons,
+.tabbrowser-tab[zen-essential="true"] .zprs-repo-line,
+.tabbrowser-tab[zen-essential="true"] .zprs-reasons {
   display: none !important;
 }
 
 .zprs-repo-line {
+  flex: 0 0 auto !important;
   display: flex;
   align-items: baseline;
   gap: 4px;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
-  line-height: 1.2;
+  line-height: 1.25;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .zprs-repo-name {
@@ -157,6 +160,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+  flex: 0 1 auto;
 }
 
 .zprs-pr-number {
@@ -169,11 +173,16 @@
 }
 
 .zprs-reasons {
+  flex: 0 0 auto !important;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  margin-top: 1px;
+  width: 100%;
   max-width: 100%;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .zprs-badge {
