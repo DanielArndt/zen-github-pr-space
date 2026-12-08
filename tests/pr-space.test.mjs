@@ -176,6 +176,44 @@ test("classifyPR puts passing unapproved PR into WAITING_REVIEW", () => {
   assert.deepEqual(pr.reasons, ["Awaiting Review"]);
 });
 
+test("classifyPR moves CHANGES_REQUESTED PR to WAITING_REVIEW when re-review is requested and no other changes-requested reviews remain", () => {
+  const node = makePRNode({
+    mergeStateStatus: "BLOCKED",
+    reviewDecision: "CHANGES_REQUESTED",
+    latestReviews: { nodes: [] },
+    reviewRequests: {
+      nodes: [{ requestedReviewer: { __typename: "User", login: "alice" } }],
+    },
+    reviewThreads: { nodes: [{ isResolved: true }] },
+    statusCheckRollup: { state: "SUCCESS", contexts: { nodes: [] } },
+  });
+
+  const pr = classifyPR(node, "dan");
+  assert.equal(pr.category, CATEGORIES.WAITING_REVIEW);
+  assert.deepEqual(pr.reasons, ["Awaiting Review"]);
+});
+
+test("classifyPR keeps CHANGES_REQUESTED PR in ACTION_REQUIRED when another reviewer still has changes requested", () => {
+  const node = makePRNode({
+    mergeStateStatus: "BLOCKED",
+    reviewDecision: "CHANGES_REQUESTED",
+    latestReviews: {
+      nodes: [
+        { author: { login: "alice" }, state: "CHANGES_REQUESTED" },
+        { author: { login: "bob" }, state: "CHANGES_REQUESTED" },
+      ],
+    },
+    reviewRequests: {
+      nodes: [{ requestedReviewer: { __typename: "User", login: "alice" } }],
+    },
+    statusCheckRollup: { state: "SUCCESS", contexts: { nodes: [] } },
+  });
+
+  const pr = classifyPR(node, "dan");
+  assert.equal(pr.category, CATEGORIES.ACTION_REQUIRED);
+  assert.deepEqual(pr.reasons, ["Changes Requested"]);
+});
+
 test("classifyPR puts draft PR into DRAFT with sub-reasons", () => {
   const node = makePRNode({
     isDraft: true,

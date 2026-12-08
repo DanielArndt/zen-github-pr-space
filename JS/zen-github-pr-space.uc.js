@@ -352,12 +352,21 @@
         category = CATEGORIES.DRAFT;
       } else {
         const actionReasons = [];
+        const pendingReviewers = new Set(
+          reviewRequests
+            .map((r) => r?.requestedReviewer?.login?.toLowerCase())
+            .filter(Boolean)
+        );
         const hasChangesRequestedReview = latestReviews.some(
           (r) =>
             r.state === "CHANGES_REQUESTED" &&
-            r.author?.login?.toLowerCase() !== viewerLower
+            r.author?.login?.toLowerCase() !== viewerLower &&
+            !pendingReviewers.has(r.author?.login?.toLowerCase())
         );
-        if (reviewDecision === "CHANGES_REQUESTED" || hasChangesRequestedReview) {
+        if (
+          hasChangesRequestedReview ||
+          (reviewDecision === "CHANGES_REQUESTED" && pendingReviewers.size === 0)
+        ) {
           actionReasons.push("Changes Requested");
         }
         if (hasFailingRequiredChecks(rawNode)) {
