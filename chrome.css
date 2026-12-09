@@ -74,7 +74,31 @@
   padding-block: 10px 11px !important;
   padding-inline: 10px 10px !important;
   align-items: flex-start !important;
-  overflow: hidden !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+  contain: inline-size layout !important;
+  contain-intrinsic-block-size: none !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  > .tab-stack
+  > .tab-content
+  > :is(.tab-close-button, .tab-reset-button) {
+  position: absolute !important;
+  inset-block-start: 6px !important;
+  inset-inline-end: 6px !important;
+  margin: 0 !important;
+  z-index: 2 !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]):hover
+  .zprs-repo-line {
+  box-sizing: border-box;
+  padding-inline-end: 26px;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -103,7 +127,7 @@
   flex: 1 1 0% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   overflow-y: visible !important;
   contain: inline-size !important;
   mask-image: none !important;
