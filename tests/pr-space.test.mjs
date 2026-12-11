@@ -9,6 +9,7 @@ const {
   CATEGORIES,
   CATEGORY_ORDER,
   parseGitHubPRUrl,
+  resolveOriginalPRUrl,
   classifyPR,
   mergeAndClassifyBuckets,
   computeSyncPlan,
@@ -430,8 +431,52 @@ test("computeSyncPlan reconciles folders, moves changed PRs, adopts ad-hoc PR ta
     ]
   );
   assert.deepEqual(
+    plan.tabsToUnmanage.map((u) => u.tabId),
+    ["t4"]
+  );
+  assert.deepEqual(
     plan.tabsToRemove.map((r) => r.tabId),
     ["t3"]
+  );
+});
+
+test("computeSyncPlan moves opened stale PR tabs to regular tabs and removes unopened lazy ones", () => {
+  const grouped = Object.fromEntries(CATEGORY_ORDER.map((c) => [c, []]));
+  const existingTabs = [
+    {
+      tabId: "opened-merged",
+      url: "https://github.com/acme/app/pull/101",
+      managed: true,
+      category: CATEGORIES.WAITING_REVIEW,
+      selected: false,
+      lazy: false,
+    },
+    {
+      tabId: "unopened-merged",
+      url: "https://github.com/acme/app/pull/102",
+      managed: true,
+      category: CATEGORIES.WAITING_REVIEW,
+      selected: false,
+      lazy: true,
+    },
+  ];
+
+  const plan = computeSyncPlan({
+    groupedPRs: grouped,
+    existingTabs,
+    existingFolderCategories: [CATEGORIES.WAITING_REVIEW],
+    hideEmptyFolders: true,
+  });
+
+  assert.deepEqual(plan.foldersToEnsure, []);
+  assert.deepEqual(plan.foldersToRemove, [CATEGORIES.WAITING_REVIEW]);
+  assert.deepEqual(
+    plan.tabsToUnmanage.map((u) => [u.tabId, u.fromCategory]),
+    [["opened-merged", CATEGORIES.WAITING_REVIEW]]
+  );
+  assert.deepEqual(
+    plan.tabsToRemove.map((r) => r.tabId),
+    ["unopened-merged"]
   );
 });
 
@@ -519,4 +564,42 @@ test("reasonToSlug and formatRepoBadge format badges cleanly", () => {
 
   assert.equal(formatRepoBadge("acme/widget", 42, true), "acme/widget #42");
   assert.equal(formatRepoBadge("acme/widget", 42, false), "widget #42");
+});
+
+test("resolveOriginalPRUrl prefers persisted original URL, then canonical PR URL, then pinned/current URL", () => {
+  assert.equal(
+    resolveOriginalPRUrl({
+      attrUrl: "https://github.com/acme/widget/pull/42",
+      customUrl: "https://github.com/acme/widget/pull/99",
+      currentUrl: "https://github.com/acme/widget/pull/42/files",
+      pinnedInitialUrl: "https://github.com/acme/widget/pull/1",
+    }),
+    "https://github.com/acme/widget/pull/42"
+  );
+
+  assert.equal(
+    resolveOriginalPRUrl({
+      attrUrl: "about:blank",
+      customUrl: "https://github.com/acme/widget/pull/42",
+      currentUrl: "https://github.com/acme/widget/issues/7",
+    }),
+    "https://github.com/acme/widget/pull/42"
+  );
+
+  assert.equal(
+    resolveOriginalPRUrl({
+      currentUrl: "https://github.com/acme/widget/pull/42/files#diff-1",
+    }),
+    "https://github.com/acme/widget/pull/42"
+  );
+
+  assert.equal(
+    resolveOriginalPRUrl({
+      currentUrl: "https://github.com/acme/widget/actions/runs/123",
+      pinnedInitialUrl: "https://github.com/acme/widget/pull/42",
+    }),
+    "https://github.com/acme/widget/pull/42"
+  );
+
+  assert.equal(resolveOriginalPRUrl({ currentUrl: "about:blank" }), "");
 });
