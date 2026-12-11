@@ -9,15 +9,26 @@
   },
   "scripts": {
     "JS/zen-github-pr-space.uc.js": {
-      "include": ["chrome://browser/content/browser.xhtml"]
+      "include": [
+        "chrome://browser/content/browser.xhtml"
+      ]
     }
   },
   "preferences": "preferences.json",
   "readme": "README.md",
   "author": "Daniel Arndt",
-  "version": "0.1.0",
-  "tags": ["github", "pull-requests", "spaces", "folders", "productivity", "zen"],
-  "fork": ["zen"],
+  "version": "0.2.0",
+  "tags": [
+    "github",
+    "pull-requests",
+    "spaces",
+    "folders",
+    "productivity",
+    "zen"
+  ],
+  "fork": [
+    "zen"
+  ],
   "createdAt": "2026-12-01",
   "updatedAt": "2026-12-01"
 }
