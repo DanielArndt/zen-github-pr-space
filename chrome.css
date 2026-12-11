@@ -82,7 +82,51 @@
 
 :root[zen-sidebar-expanded="true"]
   #tabbrowser-tabs
-  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"])
+  .tabbrowser-tab[zen-pr-space-managed="true"]:not([zen-essential="true"])
+  :is(.tab-close-button, .tab-reset-button, .tab-reset-pin-button) {
+  display: none !important;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-managed="true"]:not([zen-essential="true"])
+  > .tab-stack
+  > .tab-content
+  > .zprs-tab-actions {
+  position: absolute !important;
+  inset-block-start: 6px !important;
+  inset-inline-end: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  z-index: 2 !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-managed="true"]:not([zen-essential="true"]):is(:hover, :focus-within)
+  > .tab-stack
+  > .tab-content
+  > .zprs-tab-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-managed="true"]:not([zen-essential="true"]):is(:hover, :focus-within)
+  .zprs-repo-line {
+  box-sizing: border-box;
+  padding-inline-end: 48px;
+}
+
+:root[zen-sidebar-expanded="true"]
+  #tabbrowser-tabs
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-pr-space-managed="true"]):not([zen-essential="true"])
   > .tab-stack
   > .tab-content
   > :is(.tab-close-button, .tab-reset-button) {
@@ -95,10 +139,46 @@
 
 :root[zen-sidebar-expanded="true"]
   #tabbrowser-tabs
-  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-essential="true"]):hover
+  .tabbrowser-tab[zen-pr-space-tab="true"]:not([zen-pr-space-managed="true"]):not([zen-essential="true"]):hover
   .zprs-repo-line {
   box-sizing: border-box;
   padding-inline-end: 26px;
+}
+
+.zprs-tab-btn {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: var(--tab-text-color, currentColor) !important;
+  opacity: 0.72;
+  cursor: pointer !important;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.zprs-tab-btn:hover {
+  opacity: 1;
+  background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.14)) !important;
+}
+
+.zprs-tab-btn:active {
+  background: light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.22)) !important;
+}
+
+.zprs-tab-btn svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+  pointer-events: none;
 }
 
 :root[zen-sidebar-expanded="true"]
@@ -158,8 +238,10 @@
 
 :root[zen-sidebar-expanded="false"] .zprs-repo-line,
 :root[zen-sidebar-expanded="false"] .zprs-reasons,
+:root[zen-sidebar-expanded="false"] .zprs-tab-actions,
 .tabbrowser-tab[zen-essential="true"] .zprs-repo-line,
-.tabbrowser-tab[zen-essential="true"] .zprs-reasons {
+.tabbrowser-tab[zen-essential="true"] .zprs-reasons,
+.tabbrowser-tab[zen-essential="true"] .zprs-tab-actions {
   display: none !important;
 }
 

@@ -605,6 +605,7 @@
 
     const removeIds = new Set();
     const tabsToRemove = [];
+    const tabsToUnmanage = [];
     for (const t of duplicateTabsToRemove) {
       if (!t.selected && !removeIds.has(t.tabId)) {
         removeIds.add(t.tabId);
@@ -612,7 +613,13 @@
       }
     }
     for (const t of staleManagedTabs) {
-      if (!t.selected && !removeIds.has(t.tabId)) {
+      if (t.selected || t.lazy === false) {
+        tabsToUnmanage.push({
+          tabId: t.tabId,
+          url: t.url,
+          fromCategory: t.category || null,
+        });
+      } else if (!removeIds.has(t.tabId)) {
         removeIds.add(t.tabId);
         tabsToRemove.push({ tabId: t.tabId, url: t.url });
       }
@@ -622,11 +629,7 @@
       if (!hideEmptyFolders) {
         return true;
       }
-      const hasPRs = (groupedPRs[cat] || []).length > 0;
-      const hasSparedSelected = staleManagedTabs.some(
-        (t) => t.selected && t.category === cat
-      );
-      return hasPRs || hasSparedSelected;
+      return (groupedPRs[cat] || []).length > 0;
     });
 
     const ensureSet = new Set(foldersToEnsure);
@@ -640,8 +643,32 @@
       tabsToCreate,
       tabsToMove,
       tabsToUpdate,
+      tabsToUnmanage,
       tabsToRemove,
     };
+  }
+
+  function resolveOriginalPRUrl({
+    attrUrl = "",
+    customUrl = "",
+    currentUrl = "",
+    pinnedInitialUrl = "",
+  } = {}) {
+    for (const candidate of [attrUrl, customUrl]) {
+      if (candidate && candidate !== "about:blank") {
+        return candidate;
+      }
+    }
+    const parsed = parseGitHubPRUrl(currentUrl);
+    if (parsed?.canonicalUrl) {
+      return parsed.canonicalUrl;
+    }
+    for (const candidate of [pinnedInitialUrl, currentUrl]) {
+      if (candidate && candidate !== "about:blank") {
+        return candidate;
+      }
+    }
+    return "";
   }
 
   if (typeof module !== "undefined" && module.exports) {
@@ -650,6 +677,7 @@
       CATEGORY_ORDER,
       CATEGORY_META,
       parseGitHubPRUrl,
+      resolveOriginalPRUrl,
       reasonToSlug,
       formatRepoBadge,
       classifyPR,
@@ -675,6 +703,7 @@
   }
 
   const XHTML_NS = "http://www.w3.org/1999/xhtml";
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const FOLDER_ID_PREFIX = "zen-pr-space-";
   const GITHUB_ICON_URL =
     "chrome://browser/skin/zen-icons/selectable/logo-github.svg";
@@ -1009,8 +1038,9 @@ query ReviewRequestedPullRequests($after: String) {
         lastError: null,
         counts: Object.fromEntries(CATEGORY_ORDER.map((c) => [c, 0])),
       };
-      this._boundKeydown = this._onKeydown.bind(this);
-      this._boundTabEvent = this._onTabEvent.bind(this);
+      this._boundKeydown = (e) => this._onKeydown(e);
+      this._boundTabEvent = (e) => this._onTabEvent(e);
+      this._boundTooltipShowing = (e) => this._onTooltipShowing(e);
       this._prefObserver = {
         observe: () => this._onPrefChanged(),
       };
@@ -1050,6 +1080,9 @@ query ReviewRequestedPullRequests($after: String) {
         this._boundTabEvent
       );
       gBrowser.addTabsProgressListener(this._progressListener);
+      document
+        .getElementById("tabbrowser-tab-tooltip")
+        ?.addEventListener("popupshowing", this._boundTooltipShowing);
       this._installContextMenu();
 
       const prefs = getPrefs();
@@ -1086,9 +1119,12 @@ query ReviewRequestedPullRequests($after: String) {
         );
         gBrowser.removeTabsProgressListener(this._progressListener);
       } catch {}
+      document
+        .getElementById("tabbrowser-tab-tooltip")
+        ?.removeEventListener("popupshowing", this._boundTooltipShowing);
       document.getElementById("zprs-context-menu")?.remove();
       for (const el of document.querySelectorAll(
-        ".zprs-badges, .zprs-repo-line, .zprs-reasons"
+        ".zprs-badges, .zprs-repo-line, .zprs-reasons, .zprs-tab-actions"
       )) {
         el.remove();
       }
@@ -1185,6 +1221,10 @@ query ReviewRequestedPullRequests($after: String) {
           if (existingFolder && existingFolder.id?.startsWith(FOLDER_ID_PREFIX)) {
             tab.setAttribute("zen-pr-space-managed", "true");
             this._persistTabUrl(tab, url);
+            this._persistOriginalTabUrl(
+              tab,
+              this._prByKey.get(parsed.key)?.url || parsed.canonicalUrl
+            );
             if (!tab.pinned) {
               gBrowser.pinTab(tab);
             }
@@ -1209,8 +1249,10 @@ query ReviewRequestedPullRequests($after: String) {
       const tracked = this._prByKey.get(parsed.key);
       if (tracked) {
         this._persistTabUrl(tab, url);
+        this._persistOriginalTabUrl(tab, tracked.url);
         this._renderBadgesForTab(tab, tracked);
       } else {
+        this._persistOriginalTabUrl(tab, parsed.canonicalUrl);
         this._renderAdHocPRBadge(tab, parsed);
       }
     }
@@ -1300,6 +1342,79 @@ query ReviewRequestedPullRequests($after: String) {
           SessionStore.setCustomTabValue(tab, "zenPrSpaceUrl", url);
         }
       } catch {}
+    }
+
+    _persistOriginalTabUrl(tab, url, { overwrite = false } = {}) {
+      if (!tab || !url || url === "about:blank") {
+        return;
+      }
+      if (!overwrite && tab.getAttribute("zen-pr-space-original-url")) {
+        return;
+      }
+      tab.setAttribute("zen-pr-space-original-url", url);
+      try {
+        if (typeof SessionStore !== "undefined" && SessionStore.setCustomTabValue) {
+          SessionStore.setCustomTabValue(tab, "zenPrSpaceOriginalUrl", url);
+        }
+      } catch {}
+    }
+
+    _getOriginalTabUrl(tab) {
+      if (!tab) {
+        return "";
+      }
+      let customUrl = "";
+      try {
+        customUrl =
+          SessionStore?.getCustomTabValue?.(tab, "zenPrSpaceOriginalUrl") || "";
+      } catch {}
+      return resolveOriginalPRUrl({
+        attrUrl: tab.getAttribute("zen-pr-space-original-url") || "",
+        customUrl,
+        currentUrl: this._getTabUrl(tab),
+        pinnedInitialUrl: tab._zenPinnedInitialState?.entry?.url || "",
+      });
+    }
+
+    _resetTabToOriginalUrl(tab) {
+      const originalUrl = this._getOriginalTabUrl(tab);
+      if (!originalUrl) {
+        return;
+      }
+      try {
+        const uri = Services.io.newURI(originalUrl);
+        if (tab.linkedBrowser?.isLazyBrowser) {
+          gBrowser.insertBrowser?.(tab);
+        }
+        const triggeringPrincipal =
+          Services.scriptSecurityManager.getSystemPrincipal();
+        tab.linkedBrowser?.loadURI(uri, { triggeringPrincipal });
+        gZenPinnedTabManager?.resetPinChangedUrl?.(tab);
+        this._persistTabUrl(tab, originalUrl);
+      } catch (e) {
+        console.error(
+          "[zen-github-pr-space] Failed resetting tab to original URL:",
+          originalUrl,
+          e
+        );
+      }
+    }
+
+    _refreshTab(tab) {
+      if (!tab) {
+        return;
+      }
+      try {
+        if (tab.linkedBrowser?.isLazyBrowser) {
+          gBrowser.insertBrowser?.(tab);
+        }
+        gBrowser.reloadTab(tab);
+      } catch (e) {
+        console.error("[zen-github-pr-space] Failed refreshing tab:", e);
+      }
+      this.syncNow({ force: true }).catch((err) => {
+        console.error("[zen-github-pr-space] Failed syncing PR status:", err);
+      });
     }
 
     _getTabUrl(tab) {
@@ -1539,13 +1654,37 @@ query ReviewRequestedPullRequests($after: String) {
         prevFolder = folder;
       }
 
-      // 2. Remove stale managed tabs (never closing currently selected tab)
+      // 2. Remove duplicate/unopened stale managed tabs (never closing currently selected tab)
       for (const item of plan.tabsToRemove) {
         const tab = tabById.get(item.tabId);
         if (tab && !tab.closing && !tab.selected) {
           try {
             gBrowser.removeTab(tab, { animate: false });
           } catch {}
+        }
+      }
+
+      // 2b. Move opened/active merged/closed PR tabs out of status folders to regular tabs
+      for (const item of plan.tabsToUnmanage || []) {
+        const tab = tabById.get(item.tabId);
+        if (!tab || tab.closing) {
+          continue;
+        }
+        try {
+          tab.removeAttribute("zen-pr-space-managed");
+          tab.querySelector(".zprs-tab-actions")?.remove();
+          if (tab.group) {
+            gBrowser.ungroupTab?.(tab);
+          }
+          if (tab.pinned) {
+            gBrowser.unpinTab(tab);
+          }
+          tab.setAttribute("zen-workspace-id", workspaceId);
+        } catch (e) {
+          console.error(
+            "[zen-github-pr-space] Failed moving stale tab to regular tabs:",
+            e
+          );
         }
       }
 
@@ -1558,6 +1697,7 @@ query ReviewRequestedPullRequests($after: String) {
         }
         tab.setAttribute("zen-pr-space-managed", "true");
         this._persistTabUrl(tab, this._getTabUrl(tab) || move.pr.url);
+        this._persistOriginalTabUrl(tab, move.pr.url);
         if (!tab.pinned) {
           gBrowser.pinTab(tab);
         }
@@ -1573,6 +1713,7 @@ query ReviewRequestedPullRequests($after: String) {
         }
         tab.setAttribute("zen-pr-space-managed", "true");
         this._persistTabUrl(tab, this._getTabUrl(tab) || upd.pr.url);
+        this._persistOriginalTabUrl(tab, upd.pr.url);
         this._renderBadgesForTab(tab, upd.pr);
       }
 
@@ -1595,6 +1736,7 @@ query ReviewRequestedPullRequests($after: String) {
           tab.setAttribute("zen-workspace-id", workspaceId);
           tab.setAttribute("zen-pr-space-managed", "true");
           this._persistTabUrl(tab, entry.pr.url);
+          this._persistOriginalTabUrl(tab, entry.pr.url, { overwrite: true });
           gBrowser.pinTab(tab);
           // Re-apply workspace ID in case pinTab assigned the currently active workspace
           tab.setAttribute("zen-workspace-id", workspaceId);
@@ -1695,6 +1837,93 @@ query ReviewRequestedPullRequests($after: String) {
       tab.querySelector(".zprs-badges")?.remove();
       tab.querySelector(".zprs-repo-line")?.remove();
       tab.querySelector(".zprs-reasons")?.remove();
+      tab.querySelector(".zprs-tab-actions")?.remove();
+    }
+
+    _createActionIcon(pathD) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.9");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      for (const d of pathD) {
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+      }
+      return svg;
+    }
+
+    _onTooltipShowing(event) {
+      const tooltip = event.currentTarget;
+      const trigger = tooltip.triggerNode || document.tooltipNode;
+      const btn = trigger?.closest?.(".zprs-tab-btn");
+      if (!btn) {
+        return;
+      }
+      const text =
+        btn.getAttribute("tooltiptext") || btn.getAttribute("aria-label") || "";
+      if (!text) {
+        return;
+      }
+      event.stopPropagation();
+      tooltip.removeAttribute("data-l10n-id");
+      tooltip.label = text;
+    }
+
+    _ensureTabActionButtons(tab) {
+      const tabContent = tab.querySelector(".tab-content");
+      if (!tabContent || tabContent.querySelector(".zprs-tab-actions")) {
+        return;
+      }
+
+      const actions = document.createElementNS(XHTML_NS, "div");
+      actions.className = "zprs-tab-actions";
+      for (const evtName of ["mousedown", "mouseup", "dblclick", "dragstart"]) {
+        actions.addEventListener(evtName, (e) => {
+          e.stopPropagation();
+        });
+      }
+
+      const resetBtn = document.createElementNS(XHTML_NS, "button");
+      resetBtn.type = "button";
+      resetBtn.className = "zprs-tab-btn zprs-tab-reset";
+      resetBtn.setAttribute("tooltiptext", "Reset to original PR page");
+      resetBtn.setAttribute("aria-label", "Reset to original PR page");
+      resetBtn.appendChild(
+        this._createActionIcon([
+          "M3 12a9 9 0 1 0 3-6.7L3 8",
+          "M3 3v5h5",
+        ])
+      );
+      resetBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        this._resetTabToOriginalUrl(tab);
+      });
+
+      const refreshBtn = document.createElementNS(XHTML_NS, "button");
+      refreshBtn.type = "button";
+      refreshBtn.className = "zprs-tab-btn zprs-tab-refresh";
+      refreshBtn.setAttribute("tooltiptext", "Refresh tab and PR status");
+      refreshBtn.setAttribute("aria-label", "Refresh tab and PR status");
+      refreshBtn.appendChild(
+        this._createActionIcon([
+          "M21 12a9 9 0 1 1-2.64-6.36L21 8",
+          "M21 3v5h-5",
+        ])
+      );
+      refreshBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        this._refreshTab(tab);
+      });
+
+      actions.append(resetBtn, refreshBtn);
+      tabContent.appendChild(actions);
     }
 
     _renderRepoLine(repoName, number, showRepoOwner) {
@@ -1748,6 +1977,7 @@ query ReviewRequestedPullRequests($after: String) {
         )
       );
       labelContainer.querySelector(".zprs-reasons")?.remove();
+      tab.querySelector(".zprs-tab-actions")?.remove();
     }
 
     _renderBadgesForTab(tab, pr) {
@@ -1776,6 +2006,11 @@ query ReviewRequestedPullRequests($after: String) {
           reasonsRow.appendChild(pill);
         }
         labelContainer.appendChild(reasonsRow);
+      }
+      if (tab.getAttribute("zen-pr-space-managed") === "true") {
+        this._ensureTabActionButtons(tab);
+      } else {
+        tab.querySelector(".zprs-tab-actions")?.remove();
       }
     }
 
